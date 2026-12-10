@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import authRoutes from './auth.js';
 
 const router = Router();
 
@@ -17,5 +18,8 @@ router.get('/health', (req, res) => {
     db: dbConnected ? 'connected' : 'disconnected'
   });
 });
+
+// Auth routes (register, login, me, logout, role switch)
+router.use('/auth', authRoutes);
 
 export default router;
