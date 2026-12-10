@@ -8,7 +8,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 | Day | Scope | Status |
 | --- | --- | --- |
 | 1 | Project scaffold: monorepo, Express API, Vite React app, MongoDB wiring, health check | ✅ Done |
-| 2 | JWT authentication + role-based access control (RBAC) middleware + role-switcher | ⏳ Planned |
+| 2 | JWT authentication + role-based access control (RBAC) middleware + role-switcher | ✅ Done |
 | 3 | Core CRM data models (Property, Lead, Lease, Transaction) + CRUD APIs + UI | ⏳ Planned |
 | 4 | 5-step property listing wizard with Zod validation + localStorage draft persistence | ⏳ Planned |
 | 5 | Workflow automation: auto-create Lease/Transaction when a lead is accepted | ⏳ Planned |
