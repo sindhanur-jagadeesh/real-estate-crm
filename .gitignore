@@ -21,3 +21,17 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Debug / scratch output (local testing artifacts)
+/cookies.txt
+/health*.txt
+/login_out.txt
+/logout_out.txt
+/me*_out.txt
+/netstat_out.txt
+/push_check.txt
+/switch_out.txt
+/users_out.txt
+
+# Other local projects (out of scope)
+/product-store/
