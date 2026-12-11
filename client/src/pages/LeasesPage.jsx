@@ -1,0 +1,77 @@
+import ResourceManager from '../components/ResourceManager.jsx';
+import { leasesApi } from '../api/leases.js';
+import { leadsApi } from '../api/leads.js';
+import { propertiesApi } from '../api/properties.js';
+
+const inr = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
+
+const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
+
+const shortDate = (d) => (d ? String(d).slice(0, 10) : '—');
+
+const columns = [
+  { key: 'tenantName', label: 'Tenant', render: (r) => <strong>{r.tenantName}</strong> },
+  { key: 'property', label: 'Property' },
+  { key: 'monthlyRent', label: 'Rent / month', render: (r) => inr(r.monthlyRent) },
+  { key: 'startDate', label: 'Start', render: (r) => shortDate(r.startDate) },
+  { key: 'endDate', label: 'End', render: (r) => shortDate(r.endDate) },
+  { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }
+];
+
+const fields = [
+  {
+    name: 'lead',
+    label: 'Lead',
+    type: 'select',
+    source: { api: leadsApi, labelKey: 'name' },
+    required: true
+  },
+  {
+    name: 'property',
+    label: 'Property',
+    type: 'select',
+    source: { api: propertiesApi, labelKey: 'title' },
+    required: true
+  },
+  { name: 'tenantName', label: 'Tenant name', type: 'text', required: true },
+  { name: 'tenantPhone', label: 'Tenant phone', type: 'text' },
+  { name: 'startDate', label: 'Start date', type: 'date', required: true },
+  { name: 'endDate', label: 'End date', type: 'date', required: true },
+  { name: 'monthlyRent', label: 'Monthly rent (₹)', type: 'number', required: true },
+  { name: 'deposit', label: 'Deposit (₹)', type: 'number' },
+  {
+    name: 'status',
+    label: 'Status',
+    type: 'select',
+    options: [
+      { value: 'Active', label: 'Active', default: true },
+      { value: 'Expired', label: 'Expired' },
+      { value: 'Terminated', label: 'Terminated' }
+    ]
+  }
+];
+
+const filters = [
+  {
+    name: 'status',
+    label: 'Status',
+    options: [
+      { value: 'Active', label: 'Active' },
+      { value: 'Expired', label: 'Expired' },
+      { value: 'Terminated', label: 'Terminated' }
+    ]
+  }
+];
+
+export default function LeasesPage({ editable }) {
+  return (
+    <ResourceManager
+      title="Leases"
+      api={leasesApi}
+      columns={columns}
+      fields={fields}
+      filters={filters}
+      editable={editable}
+    />
+  );
+}

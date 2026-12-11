@@ -4,11 +4,18 @@ import Home from './pages/Home.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
+import PropertiesPage from './pages/PropertiesPage.jsx';
+import LeadsPage from './pages/LeadsPage.jsx';
+import LeasesPage from './pages/LeasesPage.jsx';
+import TransactionsPage from './pages/TransactionsPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleSwitcher from './components/RoleSwitcher.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
+
+  // Agent and above can create/edit/delete records; viewer is read-only.
+  const canManage = ['admin', 'manager', 'agent'].includes(user?.role);
 
   return (
     <div className="app">
@@ -16,7 +23,15 @@ export default function App() {
         <span className="brand">🏠 Real Estate CRM</span>
         <div className="nav-links">
           <NavLink to="/" end>Home</NavLink>
-          <NavLink to="/dashboard">Dashboard</NavLink>
+          {user && (
+            <>
+              <NavLink to="/dashboard">Dashboard</NavLink>
+              <NavLink to="/properties">Properties</NavLink>
+              <NavLink to="/leads">Leads</NavLink>
+              <NavLink to="/leases">Leases</NavLink>
+              <NavLink to="/transactions">Transactions</NavLink>
+            </>
+          )}
           {user ? (
             <>
               <span className="nav-user" title="Current role">
@@ -42,6 +57,38 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/properties"
+            element={
+              <ProtectedRoute>
+                <PropertiesPage editable={canManage} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leads"
+            element={
+              <ProtectedRoute>
+                <LeadsPage editable={canManage} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leases"
+            element={
+              <ProtectedRoute>
+                <LeasesPage editable={canManage} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/transactions"
+            element={
+              <ProtectedRoute>
+                <TransactionsPage editable={canManage} />
               </ProtectedRoute>
             }
           />

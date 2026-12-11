@@ -1,0 +1,108 @@
+import ResourceManager from '../components/ResourceManager.jsx';
+import { transactionsApi } from '../api/transactions.js';
+import { leadsApi } from '../api/leads.js';
+import { propertiesApi } from '../api/properties.js';
+
+const inr = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
+
+const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
+
+const shortDate = (d) => (d ? String(d).slice(0, 10) : '—');
+
+const columns = [
+  { key: 'type', label: 'Type', render: (r) => <strong>{r.type}</strong> },
+  { key: 'property', label: 'Property' },
+  { key: 'amount', label: 'Amount', render: (r) => inr(r.amount) },
+  { key: 'date', label: 'Date', render: (r) => shortDate(r.date) },
+  { key: 'method', label: 'Method' },
+  { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }
+];
+
+const fields = [
+  {
+    name: 'lead',
+    label: 'Lead',
+    type: 'select',
+    source: { api: leadsApi, labelKey: 'name' },
+    required: true
+  },
+  {
+    name: 'property',
+    label: 'Property',
+    type: 'select',
+    source: { api: propertiesApi, labelKey: 'title' },
+    required: true
+  },
+  {
+    name: 'type',
+    label: 'Type',
+    type: 'select',
+    options: [
+      { value: 'Sale', label: 'Sale' },
+      { value: 'Lease', label: 'Lease' },
+      { value: 'Rent Payment', label: 'Rent Payment' },
+      { value: 'Commission', label: 'Commission' },
+      { value: 'Other', label: 'Other' }
+    ],
+    required: true
+  },
+  { name: 'amount', label: 'Amount (₹)', type: 'number', required: true },
+  { name: 'date', label: 'Date', type: 'date' },
+  {
+    name: 'method',
+    label: 'Method',
+    type: 'select',
+    options: [
+      { value: 'Cash', label: 'Cash' },
+      { value: 'Bank Transfer', label: 'Bank Transfer', default: true },
+      { value: 'Cheque', label: 'Cheque' },
+      { value: 'UPI', label: 'UPI' },
+      { value: 'Other', label: 'Other' }
+    ]
+  },
+  {
+    name: 'status',
+    label: 'Status',
+    type: 'select',
+    options: [
+      { value: 'Pending', label: 'Pending', default: true },
+      { value: 'Completed', label: 'Completed' },
+      { value: 'Cancelled', label: 'Cancelled' }
+    ]
+  }
+];
+
+const filters = [
+  {
+    name: 'status',
+    label: 'Status',
+    options: [
+      { value: 'Pending', label: 'Pending' },
+      { value: 'Completed', label: 'Completed' },
+      { value: 'Cancelled', label: 'Cancelled' }
+    ]
+  },
+  {
+    name: 'type',
+    label: 'Type',
+    options: [
+      { value: 'Sale', label: 'Sale' },
+      { value: 'Lease', label: 'Lease' },
+      { value: 'Rent Payment', label: 'Rent Payment' },
+      { value: 'Commission', label: 'Commission' }
+    ]
+  }
+];
+
+export default function TransactionsPage({ editable }) {
+  return (
+    <ResourceManager
+      title="Transactions"
+      api={transactionsApi}
+      columns={columns}
+      fields={fields}
+      filters={filters}
+      editable={editable}
+    />
+  );
+}
