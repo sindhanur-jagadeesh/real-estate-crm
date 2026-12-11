@@ -9,7 +9,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 | --- | --- | --- |
 | 1 | Project scaffold: monorepo, Express API, Vite React app, MongoDB wiring, health check | ✅ Done |
 | 2 | JWT authentication + role-based access control (RBAC) middleware + role-switcher | ✅ Done |
-| 3 | Core CRM data models (Property, Lead, Lease, Transaction) + CRUD APIs + UI | ⏳ Planned |
+| 3 | Core CRM data models (Property, Lead, Lease, Transaction) + CRUD APIs + UI | ✅ Done |
 | 4 | 5-step property listing wizard with Zod validation + localStorage draft persistence | ⏳ Planned |
 | 5 | Workflow automation: auto-create Lease/Transaction when a lead is accepted | ⏳ Planned |
 | 6 | Realtime dashboard sync with Socket.io | ⏳ Planned |
@@ -28,13 +28,17 @@ This repository grows incrementally — each milestone is shipped as a small, se
 ├── server/            # Express API
 │   └── src/
 │       ├── config/    # db.js, env
-│       ├── middleware/ # errorHandler
-│       ├── routes/    # /api/health
-│       ├── app.js
-│       └── server.js
+│   ├── middleware/ # errorHandler, auth (JWT/RBAC)
+│   ├── models/     # User, Property, Lead, Lease, Transaction
+│   ├── routes/     # /api/health, /api/auth, /api/{properties,leads,leases,transactions}
+│   ├── controllers/ # CRUD factories
+│   ├── app.js
+│   └── server.js
 ├── client/            # React (Vite) app
 │   └── src/
-│       ├── pages/     # Home, Dashboard
+│       ├── pages/     # Home, Dashboard, Login, Register, Properties, Leads, Leases, Transactions
+│       ├── components/ # ProtectedRoute, RoleSwitcher, ResourceManager
+│       ├── api/       # auth + resource API clients
 │       ├── App.jsx
 │       └── main.jsx
 ├── package.json        # npm workspaces root
