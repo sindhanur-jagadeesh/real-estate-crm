@@ -1,0 +1,110 @@
+import mongoose from 'mongoose';
+
+/**
+ * createCrudController — factory that builds the standard CRUD handlers
+ * for a Mongoose model with consistent list filtering and error handling.
+ *
+ * Options:
+ *   - searchFields: string[] — fields used for the `q` text-ish search
+ *   - filterFields: string[] — query params matched exactly (e.g. status)
+ *   - defaultSort:  object    — mongoose sort spec
+ */
+export default function createCrudController(Model, options = {}) {
+  const {
+    searchFields = [],
+    filterFields = [],
+    defaultSort = { createdAt: -1 }
+  } = options;
+
+  const isInvalidId = (id) => !mongoose.Types.ObjectId.isValid(id);
+
+  /** GET / — list with optional filters. */
+  async function list(req, res, next) {
+    try {
+      const query = {};
+
+      // Exact-match filters (?status=Available&type=Apartment)
+      for (const key of filterFields) {
+        if (req.query[key] !== undefined) {
+          query[key] = req.query[key];
+        }
+      }
+
+      // Free-text search (?q=...)
+      if (req.query.q && searchFields.length > 0) {
+        const or = searchFields.map((f) => ({
+          [f]: { $regex: req.query.q, $options: 'i' }
+        }));
+        query.$or = or;
+      }
+
+      const docs = await Model.find(query).sort(defaultSort).limit(200);
+      res.json({ success: true, count: docs.length, data: docs });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** GET /:id — one document. */
+  async function getById(req, res, next) {
+    try {
+      if (isInvalidId(req.params.id)) {
+        return res.status(400).json({ success: false, message: 'Invalid id' });
+      }
+      const doc = await Model.findById(req.params.id);
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Not found' });
+      }
+      res.json({ success: true, data: doc });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** POST / — create. */
+  async function create(req, res, next) {
+    try {
+      const doc = await Model.create(req.body);
+      res.status(201).json({ success: true, data: doc });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** PUT /:id — update. */
+  async function update(req, res, next) {
+    try {
+      if (isInvalidId(req.params.id)) {
+        return res.status(400).json({ success: false, message: 'Invalid id' });
+      }
+      const doc = await Model.findByIdAndUpdate(req.params.id, req.body, {
+        new: true,
+        runValidators: true
+      });
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Not found' });
+      }
+      res.json({ success: true, data: doc });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** DELETE /:id — remove. */
+  async function remove(req, res, next) {
+    try {
+      if (isInvalidId(req.params.id)) {
+        return res.status(400).json({ success: false, message: 'Invalid id' });
+      }
+      const doc = await Model.findByIdAndDelete(req.params.id);
+      if (!doc) {
+        return res.status(404).json({ success: false, message: 'Not found' });
+      }
+      res.json({ success: true, message: 'Deleted' });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  return { list, getById, create, update, remove };
+}

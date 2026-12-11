@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import authRoutes from './auth.js';
+import propertyRoutes from './properties.js';
+import leadRoutes from './leads.js';
+import leaseRoutes from './leases.js';
+import transactionRoutes from './transactions.js';
 
 const router = Router();
 
@@ -21,5 +25,11 @@ router.get('/health', (req, res) => {
 
 // Auth routes (register, login, me, logout, role switch)
 router.use('/auth', authRoutes);
+
+// Resource routes (RBAC-protected CRUD)
+router.use('/properties', propertyRoutes);
+router.use('/leads', leadRoutes);
+router.use('/leases', leaseRoutes);
+router.use('/transactions', transactionRoutes);
 
 export default router;
