@@ -46,7 +46,7 @@ const fields = [
     name: 'propertyOfInterest',
     label: 'Interested in',
     type: 'select',
-    source: { api: propertiesApi, labelKey: 'title' }
+    optionsFrom: { api: propertiesApi, labelKey: 'title' }
   },
   { name: 'notes', label: 'Notes', type: 'textarea', full: true }
 ];

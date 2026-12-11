@@ -25,9 +25,9 @@ const setPath = (obj, path, value) => {
  *   - title: string
  *   - api: resource client from createResourceApi
  *   - columns: [{ key, label, render? }] — how the table renders rows
- *   - fields: [{ name, label, type, options?, source?, required?, full? }]
+ *   - fields: [{ name, label, type, options?, optionsFrom?, required?, full? }]
  *       type: text | email | number | date | textarea | select
- *       source: { api, labelKey } — load options from another resource
+ *       optionsFrom: { api, labelKey } — load options from another resource
  *   - filters: [{ name, label, options }] — toolbar filter selects
  *   - editable: bool — show create/edit/delete (from RBAC role)
  */
@@ -43,17 +43,17 @@ export default function ResourceManager({ title, api, columns, fields, filters =
   const [saving, setSaving] = useState(false);
   const [optionMaps, setOptionMaps] = useState({});
 
-  // Load dynamic select options (fields with `source`).
+  // Load dynamic select options (fields with `optionsFrom`).
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const maps = {};
       for (const f of fields) {
-        if (f.source) {
+        if (f.optionsFrom) {
           try {
-            const res = await f.source.api.list({ limit: 500 });
+            const res = await f.optionsFrom.api.list({ limit: 500 });
             const data = res?.data || [];
-            maps[f.name] = new Map(data.map((d) => [d._id, d[f.source.labelKey]]));
+            maps[f.name] = new Map(data.map((d) => [d._id, d[f.optionsFrom.labelKey]]));
           } catch {
             maps[f.name] = new Map();
           }
@@ -160,7 +160,7 @@ export default function ResourceManager({ title, api, columns, fields, filters =
   const displayValue = (field, row) => {
     const value = getPath(row, field.name);
     if (value === undefined || value === null || value === '') return '—';
-    if (field.source) {
+    if (field.optionsFrom) {
       const label = optionMaps[field.name]?.get(value);
       return label || String(value).slice(0, 8) + '…';
     }

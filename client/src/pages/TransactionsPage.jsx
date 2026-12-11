@@ -23,14 +23,14 @@ const fields = [
     name: 'lead',
     label: 'Lead',
     type: 'select',
-    source: { api: leadsApi, labelKey: 'name' },
+    optionsFrom: { api: leadsApi, labelKey: 'name' },
     required: true
   },
   {
     name: 'property',
     label: 'Property',
     type: 'select',
-    source: { api: propertiesApi, labelKey: 'title' },
+    optionsFrom: { api: propertiesApi, labelKey: 'title' },
     required: true
   },
   {
