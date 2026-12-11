@@ -6,17 +6,17 @@ const inr = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
 const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
 
 const columns = [
-  { key: 'title', label: 'Property', render: (r) => <strong>{r.title}</strong> },
-  { key: 'type', label: 'Type' },
-  { key: 'purpose', label: 'Purpose' },
+  { field: 'title', label: 'Property', render: (r) => <strong>{r.title}</strong> },
+  { field: 'type', label: 'Type' },
+  { field: 'purpose', label: 'Purpose' },
   {
-    key: 'price',
+    field: 'price',
     label: 'Price',
     render: (r) => inr(r.price)
   },
-  { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
-  { key: 'address.city', label: 'City' },
-  { key: 'beds', label: 'Beds' }
+  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+  { field: 'address.city', label: 'City' },
+  { field: 'beds', label: 'Beds' }
 ];
 
 const fields = [

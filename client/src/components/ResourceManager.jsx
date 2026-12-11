@@ -24,7 +24,7 @@ const setPath = (obj, path, value) => {
  * Props:
  *   - title: string
  *   - api: resource client from createResourceApi
- *   - columns: [{ key, label, render? }] — how the table renders rows
+ *   - columns: [{ field, label, render? }] — how the table renders rows
  *   - fields: [{ name, label, type, options?, optionsFrom?, required?, full? }]
  *       type: text | email | number | date | textarea | select
  *       optionsFrom: { api, labelKey } — load options from another resource
@@ -217,7 +217,7 @@ export default function ResourceManager({ title, api, columns, fields, filters =
             <thead>
               <tr>
                 {columns.map((c) => (
-                  <th key={c.key}>{c.label}</th>
+                  <th key={c.field}>{c.label}</th>
                 ))}
                 {editable && <th style={{ width: 90 }}>Actions</th>}
               </tr>
@@ -226,9 +226,9 @@ export default function ResourceManager({ title, api, columns, fields, filters =
               {items.map((row) => (
                 <tr key={row._id}>
                   {columns.map((c) => {
-                    const field = fields.find((f) => f.name === c.key);
+                    const field = fields.find((f) => f.name === c.field);
                     return (
-                      <td key={c.key}>
+                      <td key={c.field}>
                         {c.render ? c.render(row) : displayValue(field, row)}
                       </td>
                     );

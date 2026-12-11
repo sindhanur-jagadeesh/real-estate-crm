@@ -10,12 +10,12 @@ const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()
 const shortDate = (d) => (d ? String(d).slice(0, 10) : '—');
 
 const columns = [
-  { key: 'tenantName', label: 'Tenant', render: (r) => <strong>{r.tenantName}</strong> },
-  { key: 'property', label: 'Property' },
-  { key: 'monthlyRent', label: 'Rent / month', render: (r) => inr(r.monthlyRent) },
-  { key: 'startDate', label: 'Start', render: (r) => shortDate(r.startDate) },
-  { key: 'endDate', label: 'End', render: (r) => shortDate(r.endDate) },
-  { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }
+  { field: 'tenantName', label: 'Tenant', render: (r) => <strong>{r.tenantName}</strong> },
+  { field: 'property', label: 'Property' },
+  { field: 'monthlyRent', label: 'Rent / month', render: (r) => inr(r.monthlyRent) },
+  { field: 'startDate', label: 'Start', render: (r) => shortDate(r.startDate) },
+  { field: 'endDate', label: 'End', render: (r) => shortDate(r.endDate) },
+  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }
 ];
 
 const fields = [

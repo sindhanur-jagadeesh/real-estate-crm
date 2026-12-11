@@ -5,12 +5,12 @@ import { propertiesApi } from '../api/properties.js';
 const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
 
 const columns = [
-  { key: 'name', label: 'Name', render: (r) => <strong>{r.name}</strong> },
-  { key: 'email', label: 'Email' },
-  { key: 'phone', label: 'Phone' },
-  { key: 'source', label: 'Source' },
-  { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
-  { key: 'propertyOfInterest', label: 'Interested in' }
+  { field: 'name', label: 'Name', render: (r) => <strong>{r.name}</strong> },
+  { field: 'email', label: 'Email' },
+  { field: 'phone', label: 'Phone' },
+  { field: 'source', label: 'Source' },
+  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+  { field: 'propertyOfInterest', label: 'Interested in' }
 ];
 
 const fields = [
