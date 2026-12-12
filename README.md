@@ -10,7 +10,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 | 1 | Project scaffold: monorepo, Express API, Vite React app, MongoDB wiring, health check | ✅ Done |
 | 2 | JWT authentication + role-based access control (RBAC) middleware + role-switcher | ✅ Done |
 | 3 | Core CRM data models (Property, Lead, Lease, Transaction) + CRUD APIs + UI | ✅ Done |
-| 4 | 5-step property listing wizard with Zod validation + localStorage draft persistence | ⏳ Planned |
+| 4 | 5-step property listing wizard with Zod validation + localStorage draft persistence | ✅ Done |
 | 5 | Workflow automation: auto-create Lease/Transaction when a lead is accepted | ⏳ Planned |
 | 6 | Realtime dashboard sync with Socket.io | ⏳ Planned |
 | 7 | MongoDB aggregation pipelines for weekly KPIs + analytics dashboard | ⏳ Planned |
@@ -36,9 +36,11 @@ This repository grows incrementally — each milestone is shipped as a small, se
 │   └── server.js
 ├── client/            # React (Vite) app
 │   └── src/
-│       ├── pages/     # Home, Dashboard, Login, Register, Properties, Leads, Leases, Transactions
-│       ├── components/ # ProtectedRoute, RoleSwitcher, ResourceManager
+│   ├── pages/     # Home, Dashboard, Login, Register, Properties, NewProperty, Leads, Leases, Transactions
+│   ├── components/ # ProtectedRoute, RoleSwitcher, ResourceManager, PropertyWizard
 │       ├── api/       # auth + resource API clients
+│       ├── schemas/   # Zod validation schemas
+│       ├── hooks/      # useLocalDraft (localStorage draft persistence)
 │       ├── App.jsx
 │       └── main.jsx
 ├── package.json        # npm workspaces root
