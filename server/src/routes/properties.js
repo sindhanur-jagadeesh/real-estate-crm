@@ -9,7 +9,9 @@ const router = Router();
 const controller = createCrudController(Property, {
   searchFields: ['title', 'description'],
   filterFields: ['status', 'type', 'purpose', 'city'],
-  defaultSort: { createdAt: -1 }
+  defaultSort: { createdAt: -1 },
+  // Always record the authenticated agent as the listing agent.
+  injectCreate: (req) => ({ listedBy: req.user._id })
 });
 
 const MANAGE_ROLES = [ROLES.ADMIN, ROLES.MANAGER, ROLES.AGENT];

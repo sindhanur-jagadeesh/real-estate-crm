@@ -8,12 +8,14 @@ import mongoose from 'mongoose';
  *   - searchFields: string[] — fields used for the `q` text-ish search
  *   - filterFields: string[] — query params matched exactly (e.g. status)
  *   - defaultSort:  object    — mongoose sort spec
+ *   - injectCreate: (req) => object — extra fields merged into the body on create
  */
 export default function createCrudController(Model, options = {}) {
   const {
     searchFields = [],
     filterFields = [],
-    defaultSort = { createdAt: -1 }
+    defaultSort = { createdAt: -1 },
+    injectCreate = null
   } = options;
 
   const isInvalidId = (id) => !mongoose.Types.ObjectId.isValid(id);
@@ -64,7 +66,8 @@ export default function createCrudController(Model, options = {}) {
   /** POST / — create. */
   async function create(req, res, next) {
     try {
-      const doc = await Model.create(req.body);
+      const body = injectCreate ? { ...req.body, ...injectCreate(req) } : req.body;
+      const doc = await Model.create(body);
       res.status(201).json({ success: true, data: doc });
     } catch (err) {
       next(err);
