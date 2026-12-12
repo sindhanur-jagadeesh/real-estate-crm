@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 /**
- * Shared Zod schemas for the 5-step property listing wizard.
- * Each step validates only the fields it owns; the full schema is used
- * at final submit.
+ * Zod schemas for the 5-step property listing wizard.
+ *
+ * The step schemas validate the FLAT form state (what the user types),
+ * so each step can be validated independently. The final submit converts
+ * the flat form into the nested API payload.
  */
 
 // Step 1 — Basics
@@ -20,40 +22,35 @@ export const basicsSchema = z.object({
 
 // Step 2 — Pricing & status
 export const pricingSchema = z.object({
-  price: z.coerce
-    .number({ message: 'Price is required' })
-    .min(0, 'Price cannot be negative'),
+  price: z
+    .string()
+    .trim()
+    .min(1, 'Price is required')
+    .regex(/^\d+(\.\d+)?$/, 'Price must be a number'),
   status: z.enum(['Available', 'Pending', 'Sold', 'Leased'])
 });
 
 // Step 3 — Location
 export const locationSchema = z.object({
-  street: z.string().trim().max(200, 'Street cannot exceed 200 characters').optional(),
+  street: z.string().trim().max(200, 'Street cannot exceed 200 characters'),
   city: z.string().trim().min(2, 'City is required').max(100, 'City cannot exceed 100 characters'),
-  state: z.string().trim().max(100, 'State cannot exceed 100 characters').optional(),
-  zip: z.string().trim().max(10, 'PIN code cannot exceed 10 characters').optional()
+  state: z.string().trim().max(100, 'State cannot exceed 100 characters'),
+  zip: z.string().trim().max(10, 'PIN code cannot exceed 10 characters')
 });
 
 // Step 4 — Details
 export const detailsSchema = z.object({
-  beds: z.coerce.number().min(0, 'Beds cannot be negative').optional(),
-  baths: z.coerce.number().min(0, 'Baths cannot be negative').optional(),
-  area: z.coerce.number().min(0, 'Area cannot be negative').optional(),
-  amenities: z.array(z.string()).default([])
+  beds: z.string().trim().regex(/^\d*$/, 'Must be a whole number'),
+  baths: z.string().trim().regex(/^\d*$/, 'Must be a whole number'),
+  area: z.string().trim().regex(/^\d+(\.\d+)?$/, 'Must be a number'),
+  amenities: z.string().trim().max(500, 'Amenities too long')
 });
 
-// Full property schema (used on final submit)
-export const propertySchema = basicsSchema
+// Full flat form schema (used at final submit)
+export const propertyFormSchema = basicsSchema
   .merge(pricingSchema)
   .merge(locationSchema)
   .merge(detailsSchema);
 
-// Convenience: which fields belong to which step
-export const STEP_FIELDS = [
-  ['title', 'description', 'type', 'purpose'],
-  ['price', 'status'],
-  ['street', 'city', 'state', 'zip'],
-  ['beds', 'baths', 'area', 'amenities']
-];
-
+// One schema per step, in order.
 export const STEP_SCHEMAS = [basicsSchema, pricingSchema, locationSchema, detailsSchema];

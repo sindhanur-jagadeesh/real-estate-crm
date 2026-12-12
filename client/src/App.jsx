@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import PropertiesPage from './pages/PropertiesPage.jsx';
+import NewPropertyPage from './pages/NewPropertyPage.jsx';
 import LeadsPage from './pages/LeadsPage.jsx';
 import LeasesPage from './pages/LeasesPage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
@@ -65,6 +66,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <PropertiesPage editable={canManage} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/properties/new"
+            element={
+              <ProtectedRoute roles={['admin', 'manager', 'agent']}>
+                <NewPropertyPage />
               </ProtectedRoute>
             }
           />

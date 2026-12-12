@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 const getPath = (obj, path) =>
   path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
@@ -30,8 +31,9 @@ const setPath = (obj, path, value) => {
  *       optionsFrom: { api, labelKey } — load options from another resource
  *   - filters: [{ name, label, options }] — toolbar filter selects
  *   - editable: bool — show create/edit/delete (from RBAC role)
+ *   - createLink: string — if set, the "+ New" button becomes a link to this route
  */
-export default function ResourceManager({ title, api, columns, fields, filters = [], editable }) {
+export default function ResourceManager({ title, api, columns, fields, filters = [], editable, createLink }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -171,11 +173,13 @@ export default function ResourceManager({ title, api, columns, fields, filters =
     <section className="page resource-page">
       <div className="resource-head">
         <h1>{title}</h1>
-        {editable && (
+        {editable && (createLink ? (
+          <Link to={createLink} className="btn btn-primary">+ New</Link>
+        ) : (
           <button type="button" className="btn btn-primary" onClick={openCreate}>
             + New
           </button>
-        )}
+        ))}
       </div>
 
       <div className="toolbar">

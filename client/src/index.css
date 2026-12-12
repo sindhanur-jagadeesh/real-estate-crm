@@ -451,3 +451,127 @@ select.field-input option {
   gap: 0.6rem;
   margin-top: 1.25rem;
 }
+
+/* ---------- property wizard ---------- */
+.wizard {
+  background: var(--color-surface);
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.stepper {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.stepper li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.stepper-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #334155;
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stepper li.active {
+  color: var(--color-accent);
+}
+
+.stepper li.active .stepper-dot {
+  background: var(--color-accent);
+  color: #0f172a;
+}
+
+.stepper li.done {
+  color: #4ade80;
+}
+
+.stepper li.done .stepper-dot {
+  background: rgba(74, 222, 128, 0.15);
+  color: #4ade80;
+}
+
+.wizard-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.wizard-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #1e293b;
+}
+
+.field-input-invalid {
+  border-color: #f87171 !important;
+}
+
+.field-error {
+  color: #f87171;
+  font-size: 0.8rem;
+}
+
+.resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.resume-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.wizard-review .review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1.5rem;
+}
+
+.review-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.review-grid span {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.review-grid strong {
+  font-weight: 600;
+  word-break: break-word;
+}

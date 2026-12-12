@@ -104,6 +104,7 @@ export default function PropertiesPage({ editable }) {
       fields={fields}
       filters={filters}
       editable={editable}
+      createLink="/properties/new"
     />
   );
 }
