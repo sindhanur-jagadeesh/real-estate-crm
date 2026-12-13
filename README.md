@@ -11,7 +11,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 | 2 | JWT authentication + role-based access control (RBAC) middleware + role-switcher | ✅ Done |
 | 3 | Core CRM data models (Property, Lead, Lease, Transaction) + CRUD APIs + UI | ✅ Done |
 | 4 | 5-step property listing wizard with Zod validation + localStorage draft persistence | ✅ Done |
-| 5 | Workflow automation: auto-create Lease/Transaction when a lead is accepted | ⏳ Planned |
+| 5 | Workflow automation: auto-create Lease/Transaction when a lead is accepted | ✅ Done |
 | 6 | Realtime dashboard sync with Socket.io | ⏳ Planned |
 | 7 | MongoDB aggregation pipelines for weekly KPIs + analytics dashboard | ⏳ Planned |
 
@@ -31,7 +31,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 │   ├── middleware/ # errorHandler, auth (JWT/RBAC)
 │   ├── models/     # User, Property, Lead, Lease, Transaction
 │   ├── routes/     # /api/health, /api/auth, /api/{properties,leads,leases,transactions}
-│   ├── controllers/ # CRUD factories
+│   ├── controllers/ # CRUD factories + lead workflow (accept -> lease/transaction)
 │   ├── app.js
 │   └── server.js
 ├── client/            # React (Vite) app
