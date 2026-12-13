@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import ResourceManager from '../components/ResourceManager.jsx';
 import { leadsApi } from '../api/leads.js';
 import { propertiesApi } from '../api/properties.js';
@@ -77,14 +78,54 @@ const filters = [
 ];
 
 export default function LeadsPage({ editable }) {
+  const [refresh, setRefresh] = useState(0);
+  const [msg, setMsg] = useState('');
+
+  const handleAccept = useCallback(
+    async (lead) => {
+      if (!window.confirm(`Accept lead ${lead.name}? This will create a lease and transaction.`)) {
+        return;
+      }
+      try {
+        await leadsApi.accept(lead._id);
+        setMsg(`${lead.name} accepted — lease & transaction created.`);
+        setRefresh((n) => n + 1);
+      } catch (err) {
+        setMsg(err.message);
+      }
+    },
+    []
+  );
+
+  const rowActions = useCallback(
+    (row) => {
+      if (row.status === 'Accepted') return null;
+      return (
+        <button
+          type="button"
+          className="btn btn-accept btn-sm"
+          onClick={() => handleAccept(row)}
+        >
+          Accept
+        </button>
+      );
+    },
+    [handleAccept]
+  );
+
   return (
-    <ResourceManager
-      title="Leads"
-      api={leadsApi}
-      columns={columns}
-      fields={fields}
-      filters={filters}
-      editable={editable}
-    />
+    <>
+      {msg && <div className="banner banner-info">{msg}</div>}
+      <ResourceManager
+        title="Leads"
+        api={leadsApi}
+        columns={columns}
+        fields={fields}
+        filters={filters}
+        editable={editable}
+        rowActions={rowActions}
+        refreshTrigger={refresh}
+      />
+    </>
   );
 }
