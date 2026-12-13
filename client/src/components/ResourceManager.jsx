@@ -32,8 +32,10 @@ const setPath = (obj, path, value) => {
  *   - filters: [{ name, label, options }] — toolbar filter selects
  *   - editable: bool — show create/edit/delete (from RBAC role)
  *   - createLink: string — if set, the "+ New" button becomes a link to this route
+ *   - rowActions: (row) => ReactNode | null — extra actions rendered in the actions cell
+ *   - refreshTrigger: number — bump to force a re-fetch from outside (e.g. after a row action)
  */
-export default function ResourceManager({ title, api, columns, fields, filters = [], editable, createLink }) {
+export default function ResourceManager({ title, api, columns, fields, filters = [], editable, createLink, rowActions, refreshTrigger }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -80,7 +82,7 @@ export default function ResourceManager({ title, api, columns, fields, filters =
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, filterVals, api]);
+  }, [q, filterVals, api, refreshTrigger]);
 
   useEffect(() => {
     load();
@@ -240,6 +242,7 @@ export default function ResourceManager({ title, api, columns, fields, filters =
                   {editable && (
                     <td>
                       <div className="row-actions">
+                        {rowActions && rowActions(row)}
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(row)}>
                           Edit
                         </button>
