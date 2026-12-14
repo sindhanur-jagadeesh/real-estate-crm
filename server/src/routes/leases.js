@@ -9,7 +9,8 @@ const router = Router();
 const controller = createCrudController(Lease, {
   searchFields: ['tenantName', 'tenantPhone'],
   filterFields: ['status', 'property'],
-  defaultSort: { createdAt: -1 }
+  defaultSort: { createdAt: -1 },
+  eventName: 'lease'
 });
 
 const MANAGE_ROLES = [ROLES.ADMIN, ROLES.MANAGER, ROLES.AGENT];

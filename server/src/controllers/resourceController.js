@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { emitChange } from '../socket.js';
 
 /**
  * createCrudController — factory that builds the standard CRUD handlers
@@ -9,13 +10,15 @@ import mongoose from 'mongoose';
  *   - filterFields: string[] — query params matched exactly (e.g. status)
  *   - defaultSort:  object    — mongoose sort spec
  *   - injectCreate: (req) => object — extra fields merged into the body on create
+ *   - eventName: string — resource name used for realtime event broadcasts (e.g. 'property')
  */
 export default function createCrudController(Model, options = {}) {
   const {
     searchFields = [],
     filterFields = [],
     defaultSort = { createdAt: -1 },
-    injectCreate = null
+    injectCreate = null,
+    eventName = ''
   } = options;
 
   const isInvalidId = (id) => !mongoose.Types.ObjectId.isValid(id);
@@ -68,6 +71,7 @@ export default function createCrudController(Model, options = {}) {
     try {
       const body = injectCreate ? { ...req.body, ...injectCreate(req) } : req.body;
       const doc = await Model.create(body);
+      emitChange(eventName, 'created', doc);
       res.status(201).json({ success: true, data: doc });
     } catch (err) {
       next(err);
@@ -87,6 +91,7 @@ export default function createCrudController(Model, options = {}) {
       if (!doc) {
         return res.status(404).json({ success: false, message: 'Not found' });
       }
+      emitChange(eventName, 'updated', doc);
       res.json({ success: true, data: doc });
     } catch (err) {
       next(err);
@@ -103,6 +108,7 @@ export default function createCrudController(Model, options = {}) {
       if (!doc) {
         return res.status(404).json({ success: false, message: 'Not found' });
       }
+      emitChange(eventName, 'deleted', { id: req.params.id });
       res.json({ success: true, message: 'Deleted' });
     } catch (err) {
       next(err);

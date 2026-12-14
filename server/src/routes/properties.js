@@ -11,7 +11,8 @@ const controller = createCrudController(Property, {
   filterFields: ['status', 'type', 'purpose', 'city'],
   defaultSort: { createdAt: -1 },
   // Always record the authenticated agent as the listing agent.
-  injectCreate: (req) => ({ listedBy: req.user._id })
+  injectCreate: (req) => ({ listedBy: req.user._id }),
+  eventName: 'property'
 });
 
 const MANAGE_ROLES = [ROLES.ADMIN, ROLES.MANAGER, ROLES.AGENT];

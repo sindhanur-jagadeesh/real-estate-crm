@@ -10,7 +10,8 @@ const router = Router();
 const controller = createCrudController(Lead, {
   searchFields: ['name', 'email', 'phone'],
   filterFields: ['status', 'source', 'assignedTo'],
-  defaultSort: { createdAt: -1 }
+  defaultSort: { createdAt: -1 },
+  eventName: 'lead'
 });
 
 const MANAGE_ROLES = [ROLES.ADMIN, ROLES.MANAGER, ROLES.AGENT];

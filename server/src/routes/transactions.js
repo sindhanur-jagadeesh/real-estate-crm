@@ -9,7 +9,8 @@ const router = Router();
 const controller = createCrudController(Transaction, {
   searchFields: [],
   filterFields: ['status', 'type', 'property'],
-  defaultSort: { date: -1 }
+  defaultSort: { date: -1 },
+  eventName: 'transaction'
 });
 
 const MANAGE_ROLES = [ROLES.ADMIN, ROLES.MANAGER, ROLES.AGENT];

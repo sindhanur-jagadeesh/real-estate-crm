@@ -3,6 +3,7 @@ import Lead from '../models/lead.js';
 import Property from '../models/property.js';
 import Lease from '../models/lease.js';
 import Transaction from '../models/transaction.js';
+import { emitChange } from '../socket.js';
 
 /**
  * Accept a lead — workflow automation.
@@ -122,6 +123,12 @@ export async function acceptLead(req, res, next) {
 
     await session.commitTransaction();
     session.endSession();
+
+    // Broadcast the realtime changes.
+    emitChange('lead', 'updated', lead);
+    emitChange('lease', 'created', lease[0]);
+    emitChange('transaction', 'created', transaction[0]);
+    emitChange('property', 'updated', property);
 
     res.status(200).json({
       success: true,
