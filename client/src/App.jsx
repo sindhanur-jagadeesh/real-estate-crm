@@ -11,6 +11,7 @@ import LeasesPage from './pages/LeasesPage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleSwitcher from './components/RoleSwitcher.jsx';
+import RealtimeToasts from './components/RealtimeToasts.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -47,6 +48,8 @@ export default function App() {
       </nav>
 
       <RoleSwitcher />
+
+      <RealtimeToasts />
 
       <main className="app-main">
         <Routes>
