@@ -5,6 +5,7 @@ import propertyRoutes from './properties.js';
 import leadRoutes from './leads.js';
 import leaseRoutes from './leases.js';
 import transactionRoutes from './transactions.js';
+import analyticsRoutes from './analytics.js';
 
 const router = Router();
 
@@ -31,5 +32,8 @@ router.use('/properties', propertyRoutes);
 router.use('/leads', leadRoutes);
 router.use('/leases', leaseRoutes);
 router.use('/transactions', transactionRoutes);
+
+// Analytics routes (weekly KPI aggregation)
+router.use('/analytics', analyticsRoutes);
 
 export default router;
