@@ -13,7 +13,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 | 4 | 5-step property listing wizard with Zod validation + localStorage draft persistence | ✅ Done |
 | 5 | Workflow automation: auto-create Lease/Transaction when a lead is accepted | ✅ Done |
 | 6 | Realtime dashboard sync with Socket.io | ✅ Done |
-| 7 | MongoDB aggregation pipelines for weekly KPIs + analytics dashboard | ⏳ Planned |
+| 7 | MongoDB aggregation pipelines for weekly KPIs + analytics dashboard | ✅ Done |
 
 ## Tech Stack
 
@@ -30,7 +30,7 @@ This repository grows incrementally — each milestone is shipped as a small, se
 │       ├── config/    # db.js, env
 │   ├── middleware/ # errorHandler, auth (JWT/RBAC)
 │   ├── models/     # User, Property, Lead, Lease, Transaction
-│   ├── routes/     # /api/health, /api/auth, /api/{properties,leads,leases,transactions}
+│   ├── routes/     # /api/health, /api/auth, /api/{properties,leads,leases,transactions}, /api/analytics
 │   ├── controllers/ # CRUD factories + lead workflow (accept -> lease/transaction)
 │   ├── socket.js    # Socket.IO server (realtime sync)
 │   ├── app.js
