@@ -5,6 +5,7 @@ import { propertiesApi } from '../api/properties.js';
 import { leadsApi } from '../api/leads.js';
 import { leasesApi } from '../api/leases.js';
 import { transactionsApi } from '../api/transactions.js';
+import { analyticsApi } from '../api/analytics.js';
 
 const CARDS = [
   { key: 'property', label: 'Properties', icon: '🏠', api: propertiesApi },
@@ -35,11 +36,17 @@ function timeAgo(ts) {
   return `${Math.floor(m / 60)}h ago`;
 }
 
+const inr = (v) => (v == null ? '—' : `₹${Number(v).toLocaleString('en-IN')}`);
+
+const MAX_BARS = 10;
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { connected, events } = useSocket();
   const [health, setHealth] = useState(null);
   const [counts, setCounts] = useState({});
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsError, setAnalyticsError] = useState('');
 
   const loadCounts = useCallback(async () => {
     const next = {};
@@ -56,18 +63,36 @@ export default function Dashboard() {
     setCounts(next);
   }, []);
 
+  const loadAnalytics = useCallback(async () => {
+    setAnalyticsError('');
+    try {
+      const res = await analyticsApi.kpis();
+      setAnalytics(res?.data || null);
+    } catch (err) {
+      setAnalyticsError(err.message);
+    }
+  }, []);
+
   useEffect(() => {
     fetch('/api/health')
       .then((res) => res.json())
       .then(setHealth)
       .catch(() => setHealth({ status: 'unreachable' }));
     loadCounts();
-  }, [loadCounts]);
+    loadAnalytics();
+  }, [loadCounts, loadAnalytics]);
 
-  // Re-fetch counts whenever a realtime change arrives.
+  // Re-fetch counts + analytics whenever a realtime change arrives.
   useEffect(() => {
-    if (events.length > 0) loadCounts();
-  }, [events, loadCounts]);
+    if (events.length > 0) {
+      loadCounts();
+      loadAnalytics();
+    }
+  }, [events, loadCounts, loadAnalytics]);
+
+  const trend = analytics?.revenueTrend?.slice(0, MAX_BARS).reverse() || [];
+  const maxRevenue = trend.reduce((m, t) => Math.max(m, t.revenue), 1);
+  const conversion = analytics?.conversion;
 
   return (
     <section className="page">
@@ -96,6 +121,79 @@ export default function Dashboard() {
           </div>
         ))}
       </div>
+
+      {analyticsError && <div className="banner banner-error">{analyticsError}</div>}
+
+      {analytics && (
+        <>
+          {/* Weekly revenue trend */}
+          <div className="panel analytics-panel">
+            <h3>Weekly revenue trend</h3>
+            {trend.length === 0 ? (
+              <p className="muted">No completed transactions yet.</p>
+            ) : (
+              <div className="bar-chart">
+                {trend.map((t) => (
+                  <div key={t.label} className="bar-col" title={`${t.label} — ${inr(t.revenue)}`}>
+                    <div className="bar-track">
+                      <div
+                        className="bar-fill"
+                        style={{ height: `${Math.max(4, (t.revenue / maxRevenue) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="bar-label">{t.week}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="dashboard-cols">
+            {/* Lead conversion */}
+            <div className="panel">
+              <h3>Lead conversion</h3>
+              <div className="conversion-summary">
+                <div className="conversion-big">
+                  {conversion?.conversionRate ?? '—'}
+                  <span>%</span>
+                </div>
+                <p className="muted">
+                  {conversion?.accepted ?? 0} of {conversion?.total ?? 0} leads accepted
+                </p>
+              </div>
+              {conversion?.bySource?.length > 0 && (
+                <ul className="source-list">
+                  {conversion.bySource.map((s) => (
+                    <li key={s.source}>
+                      <span>{s.source}</span>
+                      <span className="source-stat">
+                        {s.accepted}/{s.total} ({s.conversionRate}%)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Listing popularity */}
+            <div className="panel">
+              <h3>Popular listings</h3>
+              {!analytics.listingPopularity?.length ? (
+                <p className="muted">No leads linked to properties yet.</p>
+              ) : (
+                <ol className="popular-list">
+                  {analytics.listingPopularity.map((p) => (
+                    <li key={p.propertyId}>
+                      <span className="popular-title">{p.title}</span>
+                      <span className="popular-stat">{p.leads} leads</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="dashboard-cols">
         <div className="panel">
