@@ -2,6 +2,7 @@
 
 A full-stack real estate management platform that centralizes property listings, lead management, leases, transactions, and business analytics. Built with the MERN stack, the platform implements role-based authorization, transactional business workflows, real-time dashboard synchronization, and MongoDB aggregation-based reporting.
 
+[![CI](https://github.com/sindhanur-jagadeesh/real-estate-crm/actions/workflows/ci.yml/badge.svg)](https://github.com/sindhanur-jagadeesh/real-estate-crm/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)
 ![Express.js](https://img.shields.io/badge/Express.js-000000?logo=express)
@@ -12,9 +13,6 @@ A full-stack real estate management platform that centralizes property listings,
 
 ## Application Preview
 
-Screenshots will be stored in [`docs/screenshots/`](docs/screenshots/README.md) using fictional demo data. Once captured, uncomment the preview block below:
-
-<!--
 ### Business Analytics Dashboard
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -37,9 +35,6 @@ Screenshots will be stored in [`docs/screenshots/`](docs/screenshots/README.md) 
 ![Transactions](docs/screenshots/transactions.png)
 
 </details>
--->
-
-Planned captures: `dashboard.png`, `properties.png`, `property-wizard.png`, `lead-management.png`, `leases.png`, and `transactions.png`.
 
 ## Problem Statement
 
@@ -251,11 +246,7 @@ flowchart LR
   D --> E[Production Build]
 ```
 
-It uses an isolated `MongoMemoryReplSet` and a CI-only `JWT_SECRET`, requiring no production credentials. Once pushed and passing on GitHub, add the status badge at the top of this README:
-
-```markdown
-[![CI](https://github.com/sindhanur-jagadeesh/real-estate-crm/actions/workflows/ci.yml/badge.svg)](https://github.com/sindhanur-jagadeesh/real-estate-crm/actions/workflows/ci.yml)
-```
+It uses an isolated `MongoMemoryReplSet` and a CI-only `JWT_SECRET`, requiring no production credentials. The CI status badge at the top of this README reflects the live workflow status.
 
 ## Engineering Trade-Offs
 
