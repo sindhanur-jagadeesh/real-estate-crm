@@ -37,6 +37,11 @@ const transactionSchema = new mongoose.Schema(
       enum: ['Pending', 'Completed', 'Cancelled'],
       default: 'Pending'
     },
+    origin: {
+      type: String,
+      enum: ['manual', 'lead_acceptance'],
+      default: 'manual'
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -47,5 +52,11 @@ const transactionSchema = new mongoose.Schema(
 );
 
 transactionSchema.index({ property: 1, status: 1, date: -1 });
+// DB-level safeguard: at most one workflow-generated conversion transaction per lead,
+// while still allowing multiple manual rent payments, commissions, or adjustments.
+transactionSchema.index(
+  { lead: 1, origin: 1 },
+  { unique: true, partialFilterExpression: { origin: 'lead_acceptance' } }
+);
 
 export default mongoose.model('Transaction', transactionSchema);

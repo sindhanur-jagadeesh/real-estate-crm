@@ -45,5 +45,7 @@ const leaseSchema = new mongoose.Schema(
 );
 
 leaseSchema.index({ property: 1, status: 1 });
+// DB-level safeguard: each lead can generate at most one lease record.
+leaseSchema.index({ lead: 1 }, { unique: true });
 
 export default mongoose.model('Lease', leaseSchema);

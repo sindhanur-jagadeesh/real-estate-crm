@@ -1,5 +1,21 @@
 import mongoose from 'mongoose';
 
+export const LEAD_STATUSES = ['New', 'Contacted', 'Qualified', 'Accepted', 'Rejected', 'Closed'];
+
+// Only active pre-conversion leads may be accepted through POST /api/leads/:id/accept.
+export const ACCEPTABLE_LEAD_STATUSES = ['New', 'Contacted', 'Qualified'];
+
+// Explicit lead lifecycle transitions. Once Accepted, a lead can only stay Accepted or close —
+// it can never revert to a pre-conversion status and be re-accepted. Closed is terminal.
+export const ALLOWED_LEAD_TRANSITIONS = Object.freeze({
+  New: ['New', 'Contacted', 'Qualified', 'Rejected', 'Closed'],
+  Contacted: ['Contacted', 'Qualified', 'Rejected', 'Closed'],
+  Qualified: ['Qualified', 'Contacted', 'Rejected', 'Closed'],
+  Accepted: ['Accepted', 'Closed'],
+  Rejected: ['Rejected', 'Contacted', 'Closed'],
+  Closed: ['Closed']
+});
+
 /**
  * Lead — a prospective client.
  * Status drives the workflow: when a lead is ACCEPTED, the workflow
@@ -30,8 +46,12 @@ const leadSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['New', 'Contacted', 'Qualified', 'Accepted', 'Rejected', 'Closed'],
+      enum: LEAD_STATUSES,
       default: 'New'
+    },
+    convertedAt: {
+      type: Date,
+      default: null
     },
     propertyOfInterest: {
       type: mongoose.Schema.Types.ObjectId,

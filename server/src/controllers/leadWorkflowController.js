@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import Lead from '../models/lead.js';
+import Lead, { ACCEPTABLE_LEAD_STATUSES } from '../models/lead.js';
 import Property from '../models/property.js';
 import Lease from '../models/lease.js';
 import Transaction from '../models/transaction.js';
@@ -13,10 +13,12 @@ import { emitChange } from '../socket.js';
  * double-entry step from the agent workflow.
  *
  * Guards:
+ *  - lead id must be a valid ObjectId (400)
  *  - lead must exist (404)
- *  - lead must not already be accepted (409 — idempotent)
+ *  - lead must not already be accepted or converted (409)
+ *  - lead must be in an acceptable status: New, Contacted, or Qualified (409)
  *  - the lead's propertyOfInterest must exist (400)
- *  - the property must be available to lease (400)
+ *  - the property must not be Sold (400)
  */
 function isTransactionUnsupported(err) {
   return (
@@ -35,6 +37,10 @@ function isWriteConflict(err) {
   );
 }
 
+function isDuplicateKeyError(err) {
+  return err?.code === 11000;
+}
+
 async function runAcceptWorkflow(leadId, userId, session = null) {
   if (!mongoose.Types.ObjectId.isValid(leadId)) {
     return { status: 400, body: { success: false, message: 'Invalid lead id' } };
@@ -48,12 +54,22 @@ async function runAcceptWorkflow(leadId, userId, session = null) {
     return { status: 404, body: { success: false, message: 'Lead not found' } };
   }
 
-  if (existingLead.status === 'Accepted') {
+  if (existingLead.status === 'Accepted' || existingLead.convertedAt) {
     return {
       status: 409,
       body: {
         success: false,
         message: 'This lead is already accepted — lease and transaction already exist'
+      }
+    };
+  }
+
+  if (!ACCEPTABLE_LEAD_STATUSES.includes(existingLead.status)) {
+    return {
+      status: 409,
+      body: {
+        success: false,
+        message: `Cannot accept a lead with status ${existingLead.status}`
       }
     };
   }
@@ -64,6 +80,18 @@ async function runAcceptWorkflow(leadId, userId, session = null) {
       body: {
         success: false,
         message: 'Lead must have a property of interest before it can be accepted'
+      }
+    };
+  }
+
+  const existingLeaseQuery = Lease.exists({ lead: existingLead._id });
+  const existingLease = session ? await existingLeaseQuery.session(session) : await existingLeaseQuery;
+  if (existingLease) {
+    return {
+      status: 409,
+      body: {
+        success: false,
+        message: 'This lead already has an associated lease and cannot be converted again'
       }
     };
   }
@@ -87,11 +115,12 @@ async function runAcceptWorkflow(leadId, userId, session = null) {
 
   const prevLeadStatus = existingLead.status;
   const prevPropertyStatus = property.status;
+  const acceptedAt = new Date();
 
   // Atomically claim the lead before creating dependent records so concurrent requests cannot double-create.
   const lead = await Lead.findOneAndUpdate(
-    { _id: leadId, status: { $ne: 'Accepted' } },
-    { $set: { status: 'Accepted' } },
+    { _id: leadId, status: { $in: ACCEPTABLE_LEAD_STATUSES }, convertedAt: null },
+    { $set: { status: 'Accepted', convertedAt: acceptedAt } },
     { new: true, ...opts }
   );
 
@@ -108,7 +137,7 @@ async function runAcceptWorkflow(leadId, userId, session = null) {
   // For Rent listings, price is treated as monthly rent; for Sale, derive an annualized monthly figure.
   const monthlyRent =
     property.purpose === 'Rent' ? Math.round(property.price) : Math.round(property.price / 12);
-  const startDate = new Date();
+  const startDate = acceptedAt;
   const endDate = new Date(startDate);
   endDate.setFullYear(endDate.getFullYear() + 1);
 
@@ -144,6 +173,7 @@ async function runAcceptWorkflow(leadId, userId, session = null) {
           lead: lead._id,
           property: property._id,
           type: 'Lease',
+          origin: 'lead_acceptance',
           amount: monthlyRent,
           date: startDate,
           method: 'Bank Transfer',
@@ -170,7 +200,7 @@ async function runAcceptWorkflow(leadId, userId, session = null) {
       await Promise.allSettled([
         createdTransaction ? Transaction.findByIdAndDelete(createdTransaction._id) : null,
         createdLease ? Lease.findByIdAndDelete(createdLease._id) : null,
-        Lead.findByIdAndUpdate(lead._id, { status: prevLeadStatus }),
+        Lead.findByIdAndUpdate(lead._id, { status: prevLeadStatus, convertedAt: null }),
         property.status !== prevPropertyStatus
           ? Property.findByIdAndUpdate(property._id, { status: prevPropertyStatus })
           : null
@@ -197,7 +227,7 @@ export async function acceptLead(req, res, next) {
     } catch {
       // Ignore abort errors if the server doesn't support transactions.
     }
-    if (isWriteConflict(err)) {
+    if (isWriteConflict(err) || isDuplicateKeyError(err)) {
       return res.status(409).json({
         success: false,
         message: 'Concurrent acceptance conflict — lead is already being processed'
@@ -213,6 +243,12 @@ export async function acceptLead(req, res, next) {
         return res.status(outcome.status).json(outcome.body);
       }
     } catch (fallbackErr) {
+      if (isDuplicateKeyError(fallbackErr)) {
+        return res.status(409).json({
+          success: false,
+          message: 'This lead has already been converted'
+        });
+      }
       return next(fallbackErr);
     }
   } finally {
