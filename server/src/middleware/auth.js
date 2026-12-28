@@ -2,13 +2,23 @@ import User, { ROLE_LIST } from '../models/User.js';
 import { verifyToken, COOKIE_NAME } from '../utils/jwt.js';
 
 /**
+ * Returns true only when the development role-switcher is explicitly opted in
+ * and the runtime is in development mode.
+ */
+export function isRoleSwitcherEnabled() {
+  return (
+    process.env.NODE_ENV === 'development' &&
+    process.env.ENABLE_ROLE_SWITCHER === 'true'
+  );
+}
+
+/**
  * requireAuth — authenticates a request.
  * Reads the JWT from the httpOnly cookie (or Authorization: Bearer header),
  * verifies it, loads the user from the DB and attaches it to `req.user`.
  *
- * Dev role-switch support: the JWT may carry a `role` claim (set by the
- * role-switcher). If present and valid, it overrides the user's DB role so
- * the switched identity is honoured by both /me and the requireRole() guards.
+ * The database user role is always authoritative. A JWT `role` claim may only
+ * override it when the development role-switcher is explicitly enabled.
  */
 export async function requireAuth(req, res, next) {
   try {
@@ -29,8 +39,8 @@ export async function requireAuth(req, res, next) {
       return res.status(401).json({ success: false, message: 'User not found or deactivated' });
     }
 
-    // Dev role-switch: a valid role claim in the token takes precedence.
-    if (decoded.role && ROLE_LIST.includes(decoded.role)) {
+    // Only allow JWT role-claim overrides when explicitly enabled in development.
+    if (isRoleSwitcherEnabled() && decoded.role && ROLE_LIST.includes(decoded.role)) {
       user.role = decoded.role;
     }
 
@@ -62,12 +72,14 @@ export function requireRole(...roles) {
 
 /**
  * roleSwitcher — DEV utility only.
- * Lets a logged-in user assume any role (admin, manager, agent, viewer)
- * so the UI can be previewed from each perspective. Disabled in production.
+ * Disabled unless NODE_ENV=development AND ENABLE_ROLE_SWITCHER=true.
  */
 export function roleSwitcher(req, res, next) {
-  if (process.env.NODE_ENV === 'production' && req.user?.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Role switching disabled in production' });
+  if (!isRoleSwitcherEnabled()) {
+    return res.status(403).json({
+      success: false,
+      message: 'Role switching is only available when explicitly enabled in development'
+    });
   }
   next();
 }

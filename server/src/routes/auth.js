@@ -83,7 +83,7 @@ router.post('/logout', (req, res) => {
 /**
  * POST /api/auth/switch-role — DEV utility.
  * Re-issues the JWT with a different role so the front-end can preview
- * each role's view. Restricted to admin in production.
+ * each role's view. Only enabled when NODE_ENV=development and ENABLE_ROLE_SWITCHER=true.
  */
 router.post('/switch-role', requireAuth, roleSwitcher, async (req, res, next) => {
   try {
@@ -91,10 +91,6 @@ router.post('/switch-role', requireAuth, roleSwitcher, async (req, res, next) =>
 
     if (!ROLE_LIST.includes(role)) {
       return res.status(400).json({ success: false, message: `Role must be one of: ${ROLE_LIST.join(', ')}` });
-    }
-
-    if (process.env.NODE_ENV === 'production' && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Role switching disabled for non-admins' });
     }
 
     const token = signToken({ sub: req.user._id.toString(), role });
