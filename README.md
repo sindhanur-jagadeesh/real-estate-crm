@@ -90,7 +90,7 @@ Lead acceptance (`POST /api/leads/:id/accept`) coordinates multiple dependent da
 3. Create the dependent `Lease` and `Transaction` records.
 4. Update an `Available` property's status to `Pending`.
 
-These operations run inside a MongoDB session/transaction on replica sets (with a manual rollback fallback for standalone local MongoDB instances) and return `409 Conflict` on already-accepted or concurrent write-conflict requests. Direct `POST`/`PUT` calls to `/api/leads` cannot bypass this workflow by setting `status: "Accepted"`.
+These operations run inside a MongoDB session/transaction on replica sets (with a manual rollback fallback for standalone local MongoDB instances) and return `409 Conflict` on already-accepted, non-acceptable (`Rejected`/`Closed`), or concurrent write-conflict/duplicate-key requests. Explicit lead status transitions prevent reverting an `Accepted` or `Closed` lead back to a pre-conversion status, `convertedAt` records conversion permanently, and MongoDB unique indexes enforce at most one `Lease` and one `lead_acceptance` `Transaction` per lead (while still allowing multiple manual rent payments). Direct `POST`/`PUT` calls to `/api/leads` cannot set `status: "Accepted"` or spoof/clear `convertedAt`.
 
 ### Real-Time Event Synchronization
 Socket.IO connections are authenticated with the same JWT cookie (or handshake token). Successful CRUD mutations and lead conversions emit `{resource}.{action}` events that automatically refresh Dashboard KPIs, analytics panels, activity logs, toast notifications, and open resource tables.
@@ -125,12 +125,12 @@ MongoDB indexes cover text search and commonly filtered fields across collection
 | Delete records | ✅ | ✅ | ✅ | ❌ |
 | Accept leads | ✅ | ✅ | ✅ | ❌ |
 | View user list | ✅ | ✅ | ❌ | ❌ |
-| Switch roles in production | ✅ | ❌ | ❌ | ❌ |
+| Switch roles in production | ❌ | ❌ | ❌ | ❌ |
 
 ### Security Notes
 - Registration (`POST /api/auth/register`) always assigns the default `agent` role and ignores any supplied `role` field.
-- Backend `requireAuth` and `requireRole` middleware enforce permissions independently of frontend route guards.
-- `POST /api/auth/switch-role` is restricted to `admin` when `NODE_ENV=production`. For strict production deployments, consider disabling the role-switcher endpoint altogether and adding token revocation / short-lived access tokens so role downgrades take effect immediately.
+- Backend `requireAuth` and `requireRole` middleware enforce permissions independently of frontend route guards, and **the database `user.role` is always authoritative** — previously issued JWT role claims cannot retain elevated privileges after a role downgrade.
+- `POST /api/auth/switch-role` and JWT `role`-claim overrides are disabled unless **both** `NODE_ENV=development` **and** `ENABLE_ROLE_SWITCHER=true` are explicitly set. Production always rejects role switching (`403 Forbidden`), even for admins.
 - `JWT_SECRET` is read lazily at sign/verify time so `dotenv.config()` always takes precedence over the development fallback.
 
 ## API Documentation
@@ -158,8 +158,8 @@ erDiagram
 | --- | --- |
 | Properties | `title` (text), `description` (text), `address.city` (1) |
 | Leads | `name` (text), `email` (1), `status` (1) |
-| Leases | `property` (1), `status` (1) |
-| Transactions | `property` (1), `status` (1), `date` (-1) |
+| Leases | `property` (1), `status` (1); **`lead` (1, unique)** |
+| Transactions | `property` (1), `status` (1), `date` (-1); **`lead` + `origin` (unique, partial where `origin: "lead_acceptance"`)** |
 
 ## Getting Started
 
@@ -227,10 +227,11 @@ npm run build         # Vite production build
 ```
 
 ### Verified Test Summary
-- **Backend (`npm run test:server`):** **4 test files, 19 tests passing**
-  - `auth.test.js` (6): registration role safety & login, invalid credentials, missing/invalid JWT, viewer write restrictions, production role-switch block, user-list RBAC.
+- **Total:** **5 test files, 27 tests passing**
+- **Backend (`npm run test:server`):** **4 test files, 25 tests passing**
+  - `auth.test.js` (9): registration role safety & login, invalid credentials, missing/invalid JWT, viewer write restrictions, production role-switch block (including admins), user-list RBAC, explicit `NODE_ENV=development` + `ENABLE_ROLE_SWITCHER=true` gating, and authoritative DB role rejecting stale privileged JWTs after downgrade.
   - `resources.test.js` (5): property CRUD/search/limit, invalid property rejection, lead lifecycle & `Accepted` bypass block, lease/transaction CRUD, malformed/missing IDs.
-  - `workflow.test.js` (5): valid acceptance creates Lease + Transaction and updates statuses, duplicate accept returns `409`, missing/sold property handling, transaction rollback on failure, concurrent acceptance returns `[200, 409]` with zero duplicates.
+  - `workflow.test.js` (8): valid acceptance creates Lease + Transaction and updates statuses, duplicate accept returns `409`, missing/sold property handling, transaction rollback on failure (resetting `convertedAt`), concurrent acceptance returns `[200, 409]` with zero duplicates, invalid status reversion blocked after acceptance (`Accepted` → `Closed` allowed, `Closed` terminal), rejecting `Rejected`/`Closed` acceptance & spoofed `convertedAt`, and DB-level unique index enforcement with multiple manual transactions allowed.
   - `analytics_socket.test.js` (3): empty DB analytics, KPI aggregation accuracy on fixture data, unauthenticated Socket.IO rejection & authenticated `property.created` broadcast.
 - **Frontend (`npm run test:client`):** **1 test file, 2 tests passing**
   - `propertyWizard.test.jsx` (2): Zod step validation (including optional empty `area`) and `localStorage` draft persistence, restore banner, and discard behavior.
@@ -300,7 +301,6 @@ It uses an isolated `MongoMemoryReplSet` and a CI-only `JWT_SECRET`, requiring n
 ## Roadmap and License
 
 ### Planned Next Improvements
-- Capture and commit demo screenshots to `docs/screenshots/`.
 - Add live deployment (frontend + API + MongoDB Atlas) and link the live URL in GitHub About.
 - Add pagination controls to `ResourceManager` tables and room-scoped Socket.IO events for multi-tenant isolation.
 - Enforce stricter Zod validation on backend request bodies (currently validated by Mongoose schemas) and add an explicit `LICENSE` file.

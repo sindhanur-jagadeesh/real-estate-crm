@@ -82,13 +82,13 @@ Clears the `token` cookie.
 
 ### `POST /api/auth/switch-role`
 Re-issues the JWT cookie with a different role claim for previewing RBAC views.
-- **Access:** Authenticated in non-production environments; **Admin only** when `NODE_ENV=production`.
+- **Access:** Only available when **both** `NODE_ENV=development` **and** `ENABLE_ROLE_SWITCHER=true`. Always disabled in production (including for admins).
 - **Request body:** `{ "role": "viewer" }` (one of `admin`, `manager`, `agent`, `viewer`)
 - **Responses:**
   - `200 OK`: `{ "success": true, "role": "viewer", "message": "Role switched to viewer" }`
   - `400 Bad Request`: invalid role name
   - `401 Unauthorized`: not authenticated
-  - `403 Forbidden`: disabled for non-admins in production
+  - `403 Forbidden`: disabled unless explicitly enabled in development
 
 ### `GET /api/auth/users`
 Lists all user accounts (excluding password hashes), sorted newest first.
@@ -144,7 +144,7 @@ All four resources share the CRUD controller factory ([resourceController.js](..
 | Resource | Base Path | Search (`?q=`) Fields | Exact Filter Params | Notes |
 | --- | --- | --- | --- | --- |
 | Properties | `/api/properties` | `title`, `description` | `status`, `type`, `purpose`, `city` | Server automatically sets `listedBy` from `req.user._id` on create |
-| Leads | `/api/leads` | `name`, `email`, `phone` | `status`, `source`, `assignedTo` | Direct `POST`/`PUT` cannot transition status to `Accepted` — use `POST /api/leads/:id/accept` |
+| Leads | `/api/leads` | `name`, `email`, `phone` | `status`, `source`, `assignedTo` | Enforces explicit status transitions (`Accepted` → `Closed` only; `Closed` is terminal). Direct `POST`/`PUT` cannot set `status: "Accepted"` or modify `convertedAt`. |
 | Leases | `/api/leases` | `tenantName`, `tenantPhone` | `status`, `property` | Sorted by `createdAt: -1` |
 | Transactions | `/api/transactions` | — | `status`, `type`, `property` | Sorted by `date: -1` |
 
@@ -211,7 +211,7 @@ All four resources share the CRUD controller factory ([resourceController.js](..
 ## Business Workflows
 
 ### `POST /api/leads/:id/accept`
-Atomically claims the lead (`status` ≠ `Accepted`), validates its linked property (must exist and not be `Sold`), creates a dependent `Lease` and `Transaction` (`type: "Lease"`, `status: "Pending"`), updates the lead to `Accepted`, and updates an `Available` property to `Pending`. Uses a MongoDB session/transaction on replica sets and falls back to manual rollback on standalone MongoDB instances.
+Atomically claims an eligible lead (`status` in `New`, `Contacted`, `Qualified` and `convertedAt: null`), validates its linked property (must exist and not be `Sold`), sets `status: "Accepted"` and `convertedAt`, creates a dependent `Lease` (unique per lead) and `Transaction` (`type: "Lease"`, `origin: "lead_acceptance"`, `status: "Pending"`, unique per lead for `lead_acceptance`), and updates an `Available` property to `Pending`. Uses a MongoDB session/transaction on replica sets and falls back to manual rollback on standalone MongoDB instances.
 
 For `Rent` properties, `monthlyRent` equals `property.price`; for `Sale` properties, it uses `Math.round(property.price / 12)`.
 
@@ -235,7 +235,7 @@ Emits Socket.IO events on success: `lead.updated`, `lease.created`, `transaction
   - `400 Bad Request`: invalid lead id, missing `propertyOfInterest`, deleted property, or property already `Sold`
   - `401 Unauthorized` / `403 Forbidden`
   - `404 Not Found`: lead does not exist
-  - `409 Conflict`: lead already accepted
+  - `409 Conflict`: lead already accepted/converted, lead is `Rejected`/`Closed`, existing lease detected, duplicate-key conflict, or concurrent acceptance conflict
 
 ---
 
