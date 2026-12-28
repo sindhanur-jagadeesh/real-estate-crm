@@ -13,6 +13,11 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleSwitcher from './components/RoleSwitcher.jsx';
 import RealtimeToasts from './components/RealtimeToasts.jsx';
 
+const navLinkClass = ({ isActive }) =>
+  `text-sm font-medium transition-colors ${
+    isActive ? 'text-sky-400' : 'text-slate-400 hover:text-sky-300'
+  }`;
+
 export default function App() {
   const { user, logout } = useAuth();
 
@@ -20,29 +25,39 @@ export default function App() {
   const canManage = ['admin', 'manager', 'agent'].includes(user?.role);
 
   return (
-    <div className="app">
-      <nav className="app-nav">
-        <span className="brand">🏠 Real Estate CRM</span>
-        <div className="nav-links">
-          <NavLink to="/" end>Home</NavLink>
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <nav className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/95 px-6 py-3.5 backdrop-blur">
+        <NavLink to="/" className="text-base font-bold tracking-tight text-slate-100 hover:text-sky-300">
+          🏠 Real Estate CRM
+        </NavLink>
+        <div className="flex flex-wrap items-center gap-5">
+          <NavLink to="/" end className={navLinkClass}>Home</NavLink>
           {user && (
             <>
-              <NavLink to="/dashboard">Dashboard</NavLink>
-              <NavLink to="/properties">Properties</NavLink>
-              <NavLink to="/leads">Leads</NavLink>
-              <NavLink to="/leases">Leases</NavLink>
-              <NavLink to="/transactions">Transactions</NavLink>
+              <NavLink to="/dashboard" className={navLinkClass}>Dashboard</NavLink>
+              <NavLink to="/properties" className={navLinkClass}>Properties</NavLink>
+              <NavLink to="/leads" className={navLinkClass}>Leads</NavLink>
+              <NavLink to="/leases" className={navLinkClass}>Leases</NavLink>
+              <NavLink to="/transactions" className={navLinkClass}>Transactions</NavLink>
             </>
           )}
           {user ? (
-            <>
-              <span className="nav-user" title="Current role">
-                {user.name} <em>({user.role})</em>
+            <div className="flex items-center gap-3 border-l border-slate-700 pl-4">
+              <span className="text-sm text-slate-200" title="Current role">
+                {user.name} <em className="not-italic capitalize text-sky-400">({user.role})</em>
               </span>
-              <button className="nav-logout" onClick={logout}>Logout</button>
-            </>
+              <button
+                type="button"
+                onClick={logout}
+                className="rounded-md border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300 transition hover:border-rose-400 hover:text-rose-400"
+              >
+                Logout
+              </button>
+            </div>
           ) : (
-            <NavLink to="/login">Sign in</NavLink>
+            <NavLink to="/login" className="rounded-md bg-sky-400 px-3.5 py-1.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-300">
+              Sign in
+            </NavLink>
           )}
         </div>
       </nav>
@@ -51,7 +66,7 @@ export default function App() {
 
       <RealtimeToasts />
 
-      <main className="app-main">
+      <main className="mx-auto max-w-6xl px-6 py-8">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />

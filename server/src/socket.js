@@ -1,6 +1,19 @@
 import { Server } from 'socket.io';
+import { verifyToken, COOKIE_NAME } from './utils/jwt.js';
 
 let io = null;
+
+function parseCookies(cookieHeader = '') {
+  const cookies = {};
+  cookieHeader.split(';').forEach((pair) => {
+    const idx = pair.indexOf('=');
+    if (idx === -1) return;
+    const key = pair.slice(0, idx).trim();
+    const val = decodeURIComponent(pair.slice(idx + 1).trim());
+    cookies[key] = val;
+  });
+  return cookies;
+}
 
 /**
  * initSocket — attach a Socket.IO server to the HTTP server.
@@ -16,8 +29,23 @@ export function initSocket(httpServer) {
     }
   });
 
+  // Authenticate every socket connection using the JWT cookie or handshake token.
+  io.use((socket, next) => {
+    try {
+      const cookies = parseCookies(socket.handshake.headers?.cookie);
+      const token = cookies[COOKIE_NAME] || socket.handshake.auth?.token;
+      if (!token) {
+        return next(new Error('Unauthorized'));
+      }
+      socket.user = verifyToken(token);
+      next();
+    } catch {
+      next(new Error('Invalid or expired token'));
+    }
+  });
+
   io.on('connection', (socket) => {
-    console.log(`[socket] client connected: ${socket.id}`);
+    console.log(`[socket] client connected: ${socket.id} (${socket.user?.role || 'unknown'})`);
     socket.on('disconnect', () => {
       console.log(`[socket] client disconnected: ${socket.id}`);
     });

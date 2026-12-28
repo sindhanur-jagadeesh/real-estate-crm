@@ -54,7 +54,7 @@ export default function Dashboard() {
       CARDS.map(async ({ key, api }) => {
         try {
           const res = await api.list({ limit: 1 });
-          next[key] = res?.count ?? '—';
+          next[key] = res?.total ?? res?.count ?? '—';
         } catch {
           next[key] = '—';
         }
@@ -95,78 +95,104 @@ export default function Dashboard() {
   const conversion = analytics?.conversion;
 
   return (
-    <section className="page">
-      <div className="resource-head">
-        <h1>Dashboard</h1>
-        <span className={`socket-badge ${connected ? 'online' : 'offline'}`}>
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-100">Dashboard</h1>
+          {user && (
+            <p className="mt-1 text-sm text-slate-400">
+              Signed in as <strong className="text-slate-200">{user.name}</strong> — role:{' '}
+              <strong className="capitalize text-sky-400">{user.role}</strong>
+            </p>
+          )}
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+            connected
+              ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
+              : 'border-rose-500/30 bg-rose-500/15 text-rose-400'
+          }`}
+        >
           {connected ? '● Live' : '○ Offline'}
         </span>
       </div>
 
-      {user && (
-        <p>
-          Signed in as <strong>{user.name}</strong> — role:{' '}
-          <strong>{user.role}</strong>
-        </p>
-      )}
-
-      <div className="kpi-grid">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {CARDS.map(({ key, label, icon }) => (
-          <div key={key} className="kpi-card">
-            <span className="kpi-icon">{icon}</span>
+          <div
+            key={key}
+            className="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 text-2xl">
+              {icon}
+            </span>
             <div>
-              <div className="kpi-value">{counts[key] ?? '…'}</div>
-              <div className="kpi-label">{label}</div>
+              <div className="text-2xl font-bold text-slate-100">{counts[key] ?? '…'}</div>
+              <div className="text-xs font-medium text-slate-400">{label}</div>
             </div>
           </div>
         ))}
       </div>
 
-      {analyticsError && <div className="banner banner-error">{analyticsError}</div>}
+      {analyticsError && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          {analyticsError}
+        </div>
+      )}
 
       {analytics && (
         <>
           {/* Weekly revenue trend */}
-          <div className="panel analytics-panel">
-            <h3>Weekly revenue trend</h3>
+          <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-400">
+              Weekly revenue trend
+            </h3>
             {trend.length === 0 ? (
-              <p className="muted">No completed transactions yet.</p>
+              <p className="text-sm text-slate-500">No completed transactions yet.</p>
             ) : (
-              <div className="bar-chart">
+              <div className="flex h-44 items-end gap-2 pt-2">
                 {trend.map((t) => (
-                  <div key={t.label} className="bar-col" title={`${t.label} — ${inr(t.revenue)}`}>
-                    <div className="bar-track">
+                  <div
+                    key={t.label}
+                    className="flex min-w-0 flex-1 flex-col justify-end gap-1.5"
+                    title={`${t.label} — ${inr(t.revenue)}`}
+                  >
+                    <div className="flex h-32 items-end overflow-hidden rounded-t-md bg-slate-950/70">
                       <div
-                        className="bar-fill"
+                        className="min-h-[4px] w-full rounded-t-md bg-gradient-to-b from-sky-400 to-sky-600 transition-all"
                         style={{ height: `${Math.max(4, (t.revenue / maxRevenue) * 100)}%` }}
                       />
                     </div>
-                    <span className="bar-label">{t.week}</span>
+                    <span className="truncate text-center text-[11px] text-slate-400">
+                      W{t.week}
+                    </span>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="dashboard-cols">
+          <div className="grid gap-4 lg:grid-cols-3">
             {/* Lead conversion */}
-            <div className="panel">
-              <h3>Lead conversion</h3>
-              <div className="conversion-summary">
-                <div className="conversion-big">
+            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">
+                Lead conversion
+              </h3>
+              <div className="pb-4 text-center">
+                <div className="text-4xl font-extrabold text-sky-400">
                   {conversion?.conversionRate ?? '—'}
-                  <span>%</span>
+                  <span className="ml-0.5 text-xl font-semibold text-slate-400">%</span>
                 </div>
-                <p className="muted">
+                <p className="mt-1 text-sm text-slate-400">
                   {conversion?.accepted ?? 0} of {conversion?.total ?? 0} leads accepted
                 </p>
               </div>
               {conversion?.bySource?.length > 0 && (
-                <ul className="source-list">
+                <ul className="divide-y divide-slate-800 border-t border-slate-800 text-sm">
                   {conversion.bySource.map((s) => (
-                    <li key={s.source}>
-                      <span>{s.source}</span>
-                      <span className="source-stat">
+                    <li key={s.source} className="flex items-center justify-between py-2.5">
+                      <span className="text-slate-200">{s.source}</span>
+                      <span className="text-xs font-medium text-slate-400">
                         {s.accepted}/{s.total} ({s.conversionRate}%)
                       </span>
                     </li>
@@ -176,16 +202,20 @@ export default function Dashboard() {
             </div>
 
             {/* Listing popularity */}
-            <div className="panel">
-              <h3>Popular listings</h3>
+            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">
+                Popular listings
+              </h3>
               {!analytics.listingPopularity?.length ? (
-                <p className="muted">No leads linked to properties yet.</p>
+                <p className="text-sm text-slate-500">No leads linked to properties yet.</p>
               ) : (
-                <ol className="popular-list">
+                <ol className="divide-y divide-slate-800 text-sm">
                   {analytics.listingPopularity.map((p) => (
-                    <li key={p.propertyId}>
-                      <span className="popular-title">{p.title}</span>
-                      <span className="popular-stat">{p.leads} leads</span>
+                    <li key={p.propertyId} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="truncate font-medium text-slate-100">{p.title}</span>
+                      <span className="whitespace-nowrap text-xs font-semibold text-sky-400">
+                        {p.leads} leads
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -195,26 +225,34 @@ export default function Dashboard() {
         </>
       )}
 
-      <div className="dashboard-cols">
-        <div className="panel">
-          <h3>Realtime activity</h3>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">
+            Realtime activity
+          </h3>
           {events.length === 0 ? (
-            <p className="muted">No live changes yet. Try adding or editing a record in another tab.</p>
+            <p className="text-sm text-slate-500">
+              No live changes yet. Try adding or editing a record in another tab.
+            </p>
           ) : (
-            <ul className="activity-list">
+            <ul className="divide-y divide-slate-800 text-sm">
               {events.slice(0, 10).map((e, i) => (
-                <li key={`${e.ts}-${i}`}>
-                  <span className="activity-event">{describeEvent(e.event)}</span>
-                  <span className="activity-time">{timeAgo(e.ts)}</span>
+                <li key={`${e.ts}-${i}`} className="flex items-center justify-between gap-3 py-2">
+                  <span className="font-medium text-slate-200">{describeEvent(e.event)}</span>
+                  <span className="text-xs text-slate-500">{timeAgo(e.ts)}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        <div className="panel">
-          <h3>API health</h3>
-          <p className="muted">{health ? JSON.stringify(health) : 'Checking…'}</p>
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">
+            API health
+          </h3>
+          <pre className="overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-400">
+            {health ? JSON.stringify(health, null, 2) : 'Checking…'}
+          </pre>
         </div>
       </div>
     </section>

@@ -18,65 +18,108 @@ import { emitChange } from '../socket.js';
  *  - the lead's propertyOfInterest must exist (400)
  *  - the property must be available to lease (400)
  */
-export async function acceptLead(req, res, next) {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-  try {
-    const lead = await Lead.findById(req.params.id).session(session);
+function isTransactionUnsupported(err) {
+  return (
+    err?.code === 20 ||
+    err?.codeName === 'IllegalOperation' ||
+    /Transaction numbers are only allowed on a replica set/i.test(err?.message || '')
+  );
+}
 
-    if (!lead) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(404).json({ success: false, message: 'Lead not found' });
-    }
+function isWriteConflict(err) {
+  return (
+    err?.code === 112 ||
+    err?.codeName === 'WriteConflict' ||
+    (typeof err?.hasErrorLabel === 'function' && err.hasErrorLabel('TransientTransactionError')) ||
+    err?.errorLabels?.includes?.('TransientTransactionError')
+  );
+}
 
-    if (lead.status === 'Accepted') {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(409).json({
+async function runAcceptWorkflow(leadId, userId, session = null) {
+  if (!mongoose.Types.ObjectId.isValid(leadId)) {
+    return { status: 400, body: { success: false, message: 'Invalid lead id' } };
+  }
+
+  const opts = session ? { session } : {};
+  const leadQuery = Lead.findById(leadId);
+  const existingLead = session ? await leadQuery.session(session) : await leadQuery;
+
+  if (!existingLead) {
+    return { status: 404, body: { success: false, message: 'Lead not found' } };
+  }
+
+  if (existingLead.status === 'Accepted') {
+    return {
+      status: 409,
+      body: {
         success: false,
         message: 'This lead is already accepted — lease and transaction already exist'
-      });
-    }
+      }
+    };
+  }
 
-    if (!lead.propertyOfInterest) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(400).json({
+  if (!existingLead.propertyOfInterest) {
+    return {
+      status: 400,
+      body: {
         success: false,
         message: 'Lead must have a property of interest before it can be accepted'
-      });
-    }
+      }
+    };
+  }
 
-    const property = await Property.findById(lead.propertyOfInterest).session(session);
+  const propQuery = Property.findById(existingLead.propertyOfInterest);
+  const property = session ? await propQuery.session(session) : await propQuery;
 
-    if (!property) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(400).json({
+  if (!property) {
+    return {
+      status: 400,
+      body: { success: false, message: 'The property of interest no longer exists' }
+    };
+  }
+
+  if (property.status === 'Sold') {
+    return {
+      status: 400,
+      body: { success: false, message: 'Cannot accept — this property has already been sold' }
+    };
+  }
+
+  const prevLeadStatus = existingLead.status;
+  const prevPropertyStatus = property.status;
+
+  // Atomically claim the lead before creating dependent records so concurrent requests cannot double-create.
+  const lead = await Lead.findOneAndUpdate(
+    { _id: leadId, status: { $ne: 'Accepted' } },
+    { $set: { status: 'Accepted' } },
+    { new: true, ...opts }
+  );
+
+  if (!lead) {
+    return {
+      status: 409,
+      body: {
         success: false,
-        message: 'The property of interest no longer exists'
-      });
-    }
+        message: 'This lead is already accepted — lease and transaction already exist'
+      }
+    };
+  }
 
-    // Only lease-able (not sold) properties can be accepted via workflow.
-    if (property.status === 'Sold') {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(400).json({
-        success: false,
-        message: 'Cannot accept — this property has already been sold'
-      });
-    }
+  // For Rent listings, price is treated as monthly rent; for Sale, derive an annualized monthly figure.
+  const monthlyRent =
+    property.purpose === 'Rent' ? Math.round(property.price) : Math.round(property.price / 12);
+  const startDate = new Date();
+  const endDate = new Date(startDate);
+  endDate.setFullYear(endDate.getFullYear() + 1);
 
-    // Auto-create the dependent Lease.
-    const yearlyRent = property.price; // using listing price as annual rent
-    const monthlyRent = Math.round(yearlyRent / 12);
-    const startDate = new Date();
-    const endDate = new Date(startDate);
-    endDate.setFullYear(endDate.getFullYear() + 1);
+  const createOpts = session ? { session } : undefined;
+  const saveOpts = session ? { session } : undefined;
 
-    const lease = await Lease.create(
+  let createdLease = null;
+  let createdTransaction = null;
+
+  try {
+    const leaseDocs = await Lease.create(
       [
         {
           lead: lead._id,
@@ -88,14 +131,14 @@ export async function acceptLead(req, res, next) {
           monthlyRent,
           deposit: monthlyRent,
           status: 'Active',
-          createdBy: req.user?._id || null
+          createdBy: userId || null
         }
       ],
-      { session }
+      createOpts
     );
+    createdLease = leaseDocs[0];
 
-    // Auto-create the dependent Transaction (lease fee).
-    const transaction = await Transaction.create(
+    const txDocs = await Transaction.create(
       [
         {
           lead: lead._id,
@@ -105,43 +148,85 @@ export async function acceptLead(req, res, next) {
           date: startDate,
           method: 'Bank Transfer',
           status: 'Pending',
-          createdBy: req.user?._id || null
+          createdBy: userId || null
         }
       ],
-      { session }
+      createOpts
     );
+    createdTransaction = txDocs[0];
 
-    // Mark the lead accepted.
-    lead.status = 'Accepted';
-    await lead.save({ session });
-
-    // Mark the property as pending/leased so it's not double-listed.
     if (property.status === 'Available') {
       property.status = 'Pending';
-      await property.save({ session });
+      await property.save(saveOpts);
     }
 
-    await session.commitTransaction();
-    session.endSession();
-
-    // Broadcast the realtime changes.
-    emitChange('lead', 'updated', lead);
-    emitChange('lease', 'created', lease[0]);
-    emitChange('transaction', 'created', transaction[0]);
-    emitChange('property', 'updated', property);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        lead,
-        lease: lease[0],
-        transaction: transaction[0],
-        property
-      }
-    });
+    return {
+      status: 200,
+      result: { lead, lease: createdLease, transaction: createdTransaction, property }
+    };
   } catch (err) {
-    await session.abortTransaction();
-    session.endSession();
-    next(err);
+    // Manual rollback when running without a replica-set transaction session.
+    if (!session) {
+      await Promise.allSettled([
+        createdTransaction ? Transaction.findByIdAndDelete(createdTransaction._id) : null,
+        createdLease ? Lease.findByIdAndDelete(createdLease._id) : null,
+        Lead.findByIdAndUpdate(lead._id, { status: prevLeadStatus }),
+        property.status !== prevPropertyStatus
+          ? Property.findByIdAndUpdate(property._id, { status: prevPropertyStatus })
+          : null
+      ]);
+    }
+    throw err;
   }
+}
+
+export async function acceptLead(req, res, next) {
+  let outcome;
+  const session = await mongoose.startSession();
+  try {
+    session.startTransaction();
+    outcome = await runAcceptWorkflow(req.params.id, req.user?._id, session);
+    if (outcome.status !== 200) {
+      await session.abortTransaction();
+      return res.status(outcome.status).json(outcome.body);
+    }
+    await session.commitTransaction();
+  } catch (err) {
+    try {
+      await session.abortTransaction();
+    } catch {
+      // Ignore abort errors if the server doesn't support transactions.
+    }
+    if (isWriteConflict(err)) {
+      return res.status(409).json({
+        success: false,
+        message: 'Concurrent acceptance conflict — lead is already being processed'
+      });
+    }
+    if (!isTransactionUnsupported(err)) {
+      return next(err);
+    }
+    // Fallback for standalone MongoDB instances without a replica set.
+    try {
+      outcome = await runAcceptWorkflow(req.params.id, req.user?._id, null);
+      if (outcome.status !== 200) {
+        return res.status(outcome.status).json(outcome.body);
+      }
+    } catch (fallbackErr) {
+      return next(fallbackErr);
+    }
+  } finally {
+    session.endSession();
+  }
+
+  const { lead, lease, transaction, property } = outcome.result;
+  emitChange('lead', 'updated', lead);
+  emitChange('lease', 'created', lease);
+  emitChange('transaction', 'created', transaction);
+  emitChange('property', 'updated', property);
+
+  res.status(200).json({
+    success: true,
+    data: { lead, lease, transaction, property }
+  });
 }

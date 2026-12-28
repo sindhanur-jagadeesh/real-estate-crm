@@ -37,14 +37,21 @@ export default function createCrudController(Model, options = {}) {
 
       // Free-text search (?q=...)
       if (req.query.q && searchFields.length > 0) {
+        const escaped = String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const or = searchFields.map((f) => ({
-          [f]: { $regex: req.query.q, $options: 'i' }
+          [f]: { $regex: escaped, $options: 'i' }
         }));
         query.$or = or;
       }
 
-      const docs = await Model.find(query).sort(defaultSort).limit(200);
-      res.json({ success: true, count: docs.length, data: docs });
+      const rawLimit = Number.parseInt(req.query.limit, 10);
+      const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 200;
+
+      const [docs, total] = await Promise.all([
+        Model.find(query).sort(defaultSort).limit(limit),
+        Model.countDocuments(query)
+      ]);
+      res.json({ success: true, count: docs.length, total, data: docs });
     } catch (err) {
       next(err);
     }

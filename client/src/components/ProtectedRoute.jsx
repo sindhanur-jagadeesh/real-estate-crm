@@ -9,7 +9,11 @@ export default function ProtectedRoute({ children, roles }) {
   const { user, loading, isAuthenticated } = useAuth();
 
   if (loading) {
-    return <div className="page"><p>Loading…</p></div>;
+    return (
+      <div className="py-16 text-center text-sm text-slate-400">
+        Loading…
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
@@ -18,9 +22,11 @@ export default function ProtectedRoute({ children, roles }) {
 
   if (roles && !roles.includes(user.role)) {
     return (
-      <div className="page">
-        <h1>403 — Forbidden</h1>
-        <p>Your role ({user.role}) cannot access this page.</p>
+      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
+        <h1 className="text-2xl font-bold text-rose-300">403 — Forbidden</h1>
+        <p className="mt-2 text-sm text-slate-300">
+          Your role (<span className="font-semibold capitalize">{user.role}</span>) cannot access this page.
+        </p>
       </div>
     );
   }

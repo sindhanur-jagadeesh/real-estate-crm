@@ -1,21 +1,19 @@
 import ResourceManager from '../components/ResourceManager.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
 import { transactionsApi } from '../api/transactions.js';
 import { leadsApi } from '../api/leads.js';
 import { propertiesApi } from '../api/properties.js';
 
 const inr = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
-
-const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
-
 const shortDate = (d) => (d ? String(d).slice(0, 10) : '—');
 
 const columns = [
-  { field: 'type', label: 'Type', render: (r) => <strong>{r.type}</strong> },
+  { field: 'type', label: 'Type', render: (r) => <strong className="font-semibold text-slate-100">{r.type}</strong> },
   { field: 'property', label: 'Property' },
   { field: 'amount', label: 'Amount', render: (r) => inr(r.amount) },
   { field: 'date', label: 'Date', render: (r) => shortDate(r.date) },
   { field: 'method', label: 'Method' },
-  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }
+  { field: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> }
 ];
 
 const fields = [
@@ -98,6 +96,7 @@ export default function TransactionsPage({ editable }) {
   return (
     <ResourceManager
       title="Transactions"
+      resource="transaction"
       api={transactionsApi}
       columns={columns}
       fields={fields}

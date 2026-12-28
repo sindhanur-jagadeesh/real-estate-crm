@@ -1,16 +1,15 @@
 import { useCallback, useState } from 'react';
 import ResourceManager from '../components/ResourceManager.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
 import { leadsApi } from '../api/leads.js';
 import { propertiesApi } from '../api/properties.js';
 
-const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
-
 const columns = [
-  { field: 'name', label: 'Name', render: (r) => <strong>{r.name}</strong> },
+  { field: 'name', label: 'Name', render: (r) => <strong className="font-semibold text-slate-100">{r.name}</strong> },
   { field: 'email', label: 'Email' },
   { field: 'phone', label: 'Phone' },
   { field: 'source', label: 'Source' },
-  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+  { field: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> },
   { field: 'propertyOfInterest', label: 'Interested in' }
 ];
 
@@ -80,22 +79,22 @@ const filters = [
 export default function LeadsPage({ editable }) {
   const [refresh, setRefresh] = useState(0);
   const [msg, setMsg] = useState('');
+  const [isError, setIsError] = useState(false);
 
-  const handleAccept = useCallback(
-    async (lead) => {
-      if (!window.confirm(`Accept lead ${lead.name}? This will create a lease and transaction.`)) {
-        return;
-      }
-      try {
-        await leadsApi.accept(lead._id);
-        setMsg(`${lead.name} accepted — lease & transaction created.`);
-        setRefresh((n) => n + 1);
-      } catch (err) {
-        setMsg(err.message);
-      }
-    },
-    []
-  );
+  const handleAccept = useCallback(async (lead) => {
+    if (!window.confirm(`Accept lead ${lead.name}? This will create a lease and transaction.`)) {
+      return;
+    }
+    setIsError(false);
+    try {
+      await leadsApi.accept(lead._id);
+      setMsg(`${lead.name} accepted — lease & transaction created.`);
+      setRefresh((n) => n + 1);
+    } catch (err) {
+      setIsError(true);
+      setMsg(err.message);
+    }
+  }, []);
 
   const rowActions = useCallback(
     (row) => {
@@ -103,8 +102,8 @@ export default function LeadsPage({ editable }) {
       return (
         <button
           type="button"
-          className="btn btn-accept btn-sm"
           onClick={() => handleAccept(row)}
+          className="rounded-md bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
         >
           Accept
         </button>
@@ -114,10 +113,21 @@ export default function LeadsPage({ editable }) {
   );
 
   return (
-    <>
-      {msg && <div className="banner banner-info">{msg}</div>}
+    <div className="space-y-4">
+      {msg && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            isError
+              ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+              : 'border-sky-400/40 bg-sky-400/10 text-sky-200'
+          }`}
+        >
+          {msg}
+        </div>
+      )}
       <ResourceManager
         title="Leads"
+        resource="lead"
         api={leadsApi}
         columns={columns}
         fields={fields}
@@ -126,6 +136,6 @@ export default function LeadsPage({ editable }) {
         rowActions={rowActions}
         refreshTrigger={refresh}
       />
-    </>
+    </div>
   );
 }

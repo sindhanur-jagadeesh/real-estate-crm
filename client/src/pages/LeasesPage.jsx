@@ -1,21 +1,19 @@
 import ResourceManager from '../components/ResourceManager.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
 import { leasesApi } from '../api/leases.js';
 import { leadsApi } from '../api/leads.js';
 import { propertiesApi } from '../api/properties.js';
 
 const inr = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
-
-const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
-
 const shortDate = (d) => (d ? String(d).slice(0, 10) : '—');
 
 const columns = [
-  { field: 'tenantName', label: 'Tenant', render: (r) => <strong>{r.tenantName}</strong> },
+  { field: 'tenantName', label: 'Tenant', render: (r) => <strong className="font-semibold text-slate-100">{r.tenantName}</strong> },
   { field: 'property', label: 'Property' },
   { field: 'monthlyRent', label: 'Rent / month', render: (r) => inr(r.monthlyRent) },
   { field: 'startDate', label: 'Start', render: (r) => shortDate(r.startDate) },
   { field: 'endDate', label: 'End', render: (r) => shortDate(r.endDate) },
-  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }
+  { field: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> }
 ];
 
 const fields = [
@@ -67,6 +65,7 @@ export default function LeasesPage({ editable }) {
   return (
     <ResourceManager
       title="Leases"
+      resource="lease"
       api={leasesApi}
       columns={columns}
       fields={fields}

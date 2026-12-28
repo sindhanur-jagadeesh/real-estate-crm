@@ -1,20 +1,15 @@
 import ResourceManager from '../components/ResourceManager.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
 import { propertiesApi } from '../api/properties.js';
 
 const inr = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
 
-const Badge = ({ value }) => <span className={`badge badge-${value.toLowerCase()}`}>{value}</span>;
-
 const columns = [
-  { field: 'title', label: 'Property', render: (r) => <strong>{r.title}</strong> },
+  { field: 'title', label: 'Property', render: (r) => <strong className="font-semibold text-slate-100">{r.title}</strong> },
   { field: 'type', label: 'Type' },
   { field: 'purpose', label: 'Purpose' },
-  {
-    field: 'price',
-    label: 'Price',
-    render: (r) => inr(r.price)
-  },
-  { field: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
+  { field: 'price', label: 'Price', render: (r) => inr(r.price) },
+  { field: 'status', label: 'Status', render: (r) => <StatusBadge value={r.status} /> },
   { field: 'address.city', label: 'City' },
   { field: 'beds', label: 'Beds' }
 ];
@@ -99,6 +94,7 @@ export default function PropertiesPage({ editable }) {
   return (
     <ResourceManager
       title="Properties"
+      resource="property"
       api={propertiesApi}
       columns={columns}
       fields={fields}

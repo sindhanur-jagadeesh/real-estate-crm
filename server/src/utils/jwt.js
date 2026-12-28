@@ -1,18 +1,23 @@
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
-
 export const COOKIE_NAME = 'token';
+
+function getJwtSecret() {
+  return process.env.JWT_SECRET || 'dev-secret-change-me';
+}
+
+function getJwtExpiresIn() {
+  return process.env.JWT_EXPIRES_IN || '7d';
+}
 
 /** Sign a JWT for a user (subject = user id). */
 export function signToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: getJwtExpiresIn() });
 }
 
 /** Verify a JWT. Throws on invalid/expired. */
 export function verifyToken(token) {
-  return jwt.verify(token, JWT_SECRET);
+  return jwt.verify(token, getJwtSecret());
 }
 
 /** Cookie options for the auth token (httpOnly for security). */

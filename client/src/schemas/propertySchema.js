@@ -42,7 +42,7 @@ export const locationSchema = z.object({
 export const detailsSchema = z.object({
   beds: z.string().trim().regex(/^\d*$/, 'Must be a whole number'),
   baths: z.string().trim().regex(/^\d*$/, 'Must be a whole number'),
-  area: z.string().trim().regex(/^\d+(\.\d+)?$/, 'Must be a number'),
+  area: z.string().trim().regex(/^(\d+(\.\d+)?)?$/, 'Must be a number'),
   amenities: z.string().trim().max(500, 'Amenities too long')
 });
 
